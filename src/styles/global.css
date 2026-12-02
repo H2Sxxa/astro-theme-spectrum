@@ -202,6 +202,8 @@
   padding: 0.12em 0.4em;
   font-weight: 500;
   font-size: 0.85em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .prose-spectrum :where(code):not(:where(pre code))::before,
