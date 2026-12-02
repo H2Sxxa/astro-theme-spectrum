@@ -22,7 +22,7 @@ const borderClass = tone === "warn" ? "border-l-amber" : "border-l-ink";
       {title}
     </p>
   )}
-  <div class="[&_code]:break-words [&_code]:border [&_code]:border-line [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-ink [&_code]:[overflow-wrap:anywhere]">
+  <div class="[&_code]:wrap-break-word [&_code]:border [&_code]:border-line [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-ink">
     <slot />
   </div>
 </aside>
