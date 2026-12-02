@@ -1,0 +1,111 @@
+---
+import HolographicFoilBackground from "../HolographicFoilBackground.astro";
+import SlashEyebrow from "./SlashEyebrow.astro";
+
+export interface FeatureItem {
+  index?: string;
+  title: string;
+  description: string;
+}
+
+export interface Props {
+  id?: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  items?: FeatureItem[];
+  leadFoil?: boolean;
+  divider?: boolean;
+  class?: string;
+}
+
+const {
+  id,
+  eyebrow = "Architecture",
+  title = "Calm planes. Sharp hierarchy.",
+  description,
+  items = [],
+  leadFoil = true,
+  divider = false,
+  class: className = "",
+} = Astro.props;
+
+const hasCustomLead = Astro.slots.has("lead");
+const hasCustomItems = Astro.slots.has("default");
+---
+
+<section
+  id={id}
+  class:list={[
+    "scroll-mt-24 py-24 sm:py-32",
+    divider && "border-t border-line",
+    className,
+  ]}
+>
+  <div class="grid gap-px border border-line bg-line lg:grid-cols-12">
+    <div class="relative flex flex-col justify-between gap-12 overflow-hidden bg-surface p-8 sm:p-11 lg:col-span-5">
+      {
+        leadFoil && (
+          <HolographicFoilBackground
+            renderMode="css"
+            stripeDensity={140}
+            fadeTop={0.78}
+            iridescenceStrength={0.68}
+          />
+        )
+      }
+      <div class="relative z-10">
+        {
+          hasCustomLead ? (
+            <slot name="lead" />
+          ) : (
+            <>
+              {eyebrow && <SlashEyebrow text={eyebrow} />}
+              {title && (
+                <h2
+                  class="mt-4 text-balance text-4xl leading-[1.02] tracking-[-0.04em] text-ink sm:text-[2.85rem] lg:text-[3.2rem]"
+                  style="font-variation-settings: 'wght' 640, 'ROND' 24, 'opsz' 32"
+                >
+                  {title}
+                </h2>
+              )}
+            </>
+          )
+        }
+      </div>
+
+      {description && !hasCustomLead && (
+        <p class="relative z-10 max-w-sm text-[15px] leading-relaxed text-muted">
+          {description}
+        </p>
+      )}
+    </div>
+
+    <div class="grid gap-px bg-line lg:col-span-7">
+      {
+        hasCustomItems ? (
+          <slot />
+        ) : (
+          items.map((item, i) => (
+            <article class="grid items-start gap-4 bg-surface p-8 sm:grid-cols-[3.25rem_1fr] sm:gap-5 sm:p-10">
+              <span class="pt-1 font-mono text-[13px] font-medium tabular-nums text-muted">
+                {item.index ?? String(i + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3
+                  class="text-[19px] tracking-[-0.02em] text-ink"
+                  style="font-variation-settings: 'wght' 600, 'ROND' 28, 'opsz' 20"
+                >
+                  {item.title}
+                </h3>
+                <p class="mt-2 max-w-[46ch] text-[14.5px] leading-relaxed text-muted">
+                  {item.description}
+                </p>
+              </div>
+            </article>
+          ))
+        )
+      }
+    </div>
+  </div>
+</section>

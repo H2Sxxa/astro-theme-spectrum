@@ -1,0 +1,28 @@
+---
+export interface Props {
+  tone?: "info" | "warn";
+  title?: string;
+}
+
+const { tone = "info", title } = Astro.props;
+const borderClass = tone === "warn" ? "border-l-amber" : "border-l-ink";
+---
+
+<aside
+  class:list={[
+    "not-prose my-7 border border-line border-l-2 bg-tint px-5 py-4 text-sm leading-relaxed text-muted",
+    borderClass,
+  ]}
+>
+  {title && (
+    <p
+      class="mb-1.5 text-xs tracking-widest text-ink uppercase"
+      style="font-variation-settings: 'wght' 620, 'ROND' 20, 'opsz' 14"
+    >
+      {title}
+    </p>
+  )}
+  <div class="[&_code]:border [&_code]:border-line [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-ink">
+    <slot />
+  </div>
+</aside>

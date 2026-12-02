@@ -1,0 +1,72 @@
+---
+const axes = [
+  { id: "wght", label: "Weight", tag: "wght", min: 100, max: 900, step: 1, value: 620 },
+  { id: "rond", label: "Roundness", tag: "ROND", min: 0, max: 100, step: 1, value: 40 },
+  { id: "opsz", label: "Optical", tag: "opsz", min: 9, max: 32, step: 1, value: 32 },
+];
+---
+
+<section class="bg-tint p-8 sm:p-10" data-playground>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h3 class="font-mono text-[11.5px] tracking-[0.12em] text-muted uppercase">Live axes</h3>
+    <p class="font-mono text-[11.5px] tabular-nums text-muted" data-axis-readout>
+      wght 620 · ROND 40 · opsz 32
+    </p>
+  </div>
+
+  <p
+    class="mt-8 text-5xl leading-[0.96] tracking-[-0.045em] text-ink sm:text-7xl"
+    style="font-variation-settings: 'wght' 620, 'ROND' 40, 'opsz' 32"
+    data-axis-sample
+  >
+    Spectrum.
+  </p>
+
+  <div class="mt-9 grid gap-5 sm:grid-cols-3">
+    {axes.map((axis) => (
+      <label class="block">
+        <span class="flex items-baseline justify-between text-xs text-muted">
+          <span>{axis.label}</span>
+          <span class="font-mono tabular-nums text-ink" data-axis-value={axis.id}>{axis.value}</span>
+        </span>
+        <input
+          class="mt-2.5 w-full accent-ink"
+          type="range"
+          min={axis.min}
+          max={axis.max}
+          step={axis.step}
+          value={axis.value}
+          data-axis={axis.tag}
+          aria-label={`${axis.label} (${axis.tag})`}
+        />
+      </label>
+    ))}
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-playground]");
+  const sample = root?.querySelector<HTMLElement>("[data-axis-sample]");
+  const readout = root?.querySelector<HTMLElement>("[data-axis-readout]");
+  const inputs = root?.querySelectorAll<HTMLInputElement>("input[data-axis]");
+
+  if (root && sample && readout && inputs) {
+    const sync = () => {
+      const settings = [...inputs].map((input) => `'${input.dataset.axis}' ${input.value}`);
+      sample.style.fontVariationSettings = settings.join(", ");
+      readout.textContent = settings
+        .map((setting) => setting.replace(/'/g, ""))
+        .join(" · ");
+
+      for (const input of inputs) {
+        const output = root.querySelector<HTMLElement>(
+          `[data-axis-value="${input.dataset.axis?.toLowerCase()}"]`,
+        );
+        if (output) output.textContent = input.value;
+      }
+    };
+
+    for (const input of inputs) input.addEventListener("input", sync);
+    sync();
+  }
+</script>

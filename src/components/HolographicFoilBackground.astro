@@ -1,0 +1,184 @@
+---
+import {
+  DEFAULT_FOIL_CONFIG,
+  type FoilColorMode,
+  type FoilRenderMode,
+} from "../lib/foilEngine";
+
+export interface Props {
+  mode?: FoilColorMode;
+  renderMode?: FoilRenderMode;
+  stripeDensity?: number;
+  waveFrequency?: number;
+  iridescenceStrength?: number;
+  fadeTop?: number;
+  autoSway?: boolean;
+  interactive?: boolean;
+  class?: string;
+  className?: string;
+}
+
+const {
+  mode = DEFAULT_FOIL_CONFIG.mode,
+  renderMode = DEFAULT_FOIL_CONFIG.renderMode,
+  stripeDensity = DEFAULT_FOIL_CONFIG.stripeDensity,
+  waveFrequency = DEFAULT_FOIL_CONFIG.waveFrequency,
+  iridescenceStrength = DEFAULT_FOIL_CONFIG.iridescenceStrength,
+  fadeTop = DEFAULT_FOIL_CONFIG.fadeTop,
+  autoSway = DEFAULT_FOIL_CONFIG.autoSway,
+  interactive = DEFAULT_FOIL_CONFIG.interactive,
+  class: classProp = "",
+  className = "",
+} = Astro.props;
+
+const stripeGapPx = Math.max(3, Math.round(420 / Math.max(1, stripeDensity)));
+const mergedClass = [
+  "group/foil pointer-events-none absolute inset-0 overflow-hidden",
+  classProp,
+  className,
+]
+  .filter(Boolean)
+  .join(" ");
+---
+
+<div
+  class={mergedClass}
+  data-foil-root
+  data-foil-mode={mode}
+  data-foil-render-mode={renderMode}
+  data-foil-stripe-density={stripeDensity}
+  data-foil-wave-frequency={waveFrequency}
+  data-foil-iridescence-strength={iridescenceStrength}
+  data-foil-fade-top={fadeTop}
+  data-foil-auto-sway={String(autoSway)}
+  data-foil-interactive={String(interactive)}
+  data-foil-fallback={renderMode === "css" ? "true" : "false"}
+  data-foil-resolved={mode === "dark" ? "dark" : "light"}
+  style={`--foil-stripe-gap: ${stripeGapPx}px;`}
+  aria-hidden="true"
+>
+  <canvas
+    aria-hidden="true"
+    data-foil-canvas
+    class="block size-full transition-opacity duration-200 group-data-[foil-fallback=true]/foil:opacity-0"
+  ></canvas>
+  <div
+    aria-hidden="true"
+    class="foil-css-fallback absolute inset-0 opacity-0 transition-opacity duration-200 group-data-[foil-fallback=true]/foil:opacity-100"
+  ></div>
+</div>
+
+<style>
+  [data-foil-root][data-foil-resolved="light"] .foil-css-fallback {
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(
+        180deg,
+        #ffffff 0%,
+        rgba(255, 255, 255, 0.86) 24%,
+        rgba(255, 255, 255, 0) 78%
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        rgba(15, 23, 42, 0.05) 0px,
+        rgba(15, 23, 42, 0.05) 1px,
+        transparent 1px,
+        transparent var(--foil-stripe-gap, 3px)
+      ),
+      radial-gradient(ellipse 70% 60% at 22% 78%, rgba(56, 189, 248, 0.24), transparent 65%),
+      radial-gradient(ellipse 65% 55% at 60% 62%, rgba(168, 85, 247, 0.18), transparent 68%),
+      radial-gradient(ellipse 60% 55% at 88% 82%, rgba(251, 146, 60, 0.2), transparent 65%);
+  }
+
+  [data-foil-root][data-foil-resolved="dark"] .foil-css-fallback {
+    background-color: #0c0d10;
+    background-image:
+      linear-gradient(
+        180deg,
+        #0c0d10 0%,
+        rgba(12, 13, 16, 0.9) 28%,
+        rgba(12, 13, 16, 0) 80%
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        rgba(226, 232, 240, 0.04) 0px,
+        rgba(226, 232, 240, 0.04) 1px,
+        transparent 1px,
+        transparent var(--foil-stripe-gap, 3px)
+      ),
+      radial-gradient(ellipse 60% 45% at 28% 76%, rgba(56, 189, 248, 0.14), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 68% 66%, rgba(129, 140, 248, 0.14), transparent 62%),
+      radial-gradient(ellipse 40% 35% at 86% 84%, rgba(245, 158, 11, 0.08), transparent 58%);
+  }
+</style>
+
+<script>
+  import {
+    createFoilEngine,
+    DEFAULT_FOIL_CONFIG,
+    type FoilColorMode,
+    type FoilEngineConfig,
+    type FoilEngineHandle,
+    type FoilRenderMode,
+  } from "../lib/foilEngine";
+
+  const handles = new Map<HTMLElement, FoilEngineHandle>();
+
+  const parseMode = (raw: string | undefined): FoilColorMode =>
+    raw === "light" || raw === "dark" || raw === "auto" ? raw : DEFAULT_FOIL_CONFIG.mode;
+
+  const parseRenderMode = (raw: string | undefined): FoilRenderMode =>
+    raw === "webgl" || raw === "css" ? raw : DEFAULT_FOIL_CONFIG.renderMode;
+
+  const parseNumber = (raw: string | undefined, fallback: number): number => {
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
+
+  const readConfig = (root: HTMLElement): FoilEngineConfig => ({
+    mode: parseMode(root.dataset.foilMode),
+    renderMode: parseRenderMode(root.dataset.foilRenderMode),
+    stripeDensity: parseNumber(root.dataset.foilStripeDensity, DEFAULT_FOIL_CONFIG.stripeDensity),
+    waveFrequency: parseNumber(root.dataset.foilWaveFrequency, DEFAULT_FOIL_CONFIG.waveFrequency),
+    iridescenceStrength: parseNumber(
+      root.dataset.foilIridescenceStrength,
+      DEFAULT_FOIL_CONFIG.iridescenceStrength,
+    ),
+    fadeTop: parseNumber(root.dataset.foilFadeTop, DEFAULT_FOIL_CONFIG.fadeTop),
+    autoSway: root.dataset.foilAutoSway !== "false",
+    interactive: root.dataset.foilInteractive !== "false",
+  });
+
+  const mountAll = (): void => {
+    const roots = document.querySelectorAll<HTMLElement>("[data-foil-root]");
+    for (const root of roots) {
+      if (handles.has(root)) continue;
+      const canvas = root.querySelector<HTMLCanvasElement>("[data-foil-canvas]");
+      if (!canvas) continue;
+
+      const handle = createFoilEngine({
+        canvas,
+        container: root,
+        config: readConfig(root),
+        onFallbackChange: (isFallback) => {
+          root.dataset.foilFallback = String(isFallback);
+        },
+        onResolvedDarkChange: (isDark) => {
+          root.dataset.foilResolved = isDark ? "dark" : "light";
+        },
+      });
+      handles.set(root, handle);
+    }
+  };
+
+  const unmountAll = (): void => {
+    for (const handle of handles.values()) {
+      handle.destroy();
+    }
+    handles.clear();
+  };
+
+  mountAll();
+  document.addEventListener("astro:page-load", mountAll);
+  document.addEventListener("astro:before-swap", unmountAll);
+</script>

@@ -1,0 +1,64 @@
+---
+layout: ../../layouts/DocsLayout.astro
+section: Building
+order: 2
+title: Holographic Foil
+description: Configuring the 45° micro-grating WebGL shader, CSS fallback mode, and performance guards.
+---
+
+import Callout from "../../components/Callout.astro";
+
+`HolographicFoilBackground.astro` renders a zero-dependency 45° micro-grating thin-film interference shader in WebGL, paired with an automatic pure-CSS static fallback.
+
+## Component Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `mode` | `"light" \| "dark" \| "auto"` | `"auto"` | Follows `html.dark` and `data-theme` automatically |
+| `renderMode` | `"webgl" \| "css"` | `"webgl"` | Use `"css"` for secondary cards to save WebGL contexts |
+| `stripeDensity` | `number` | `155` | 45° micro-grating line density |
+| `waveFrequency` | `number` | `1.8` | Low-frequency foil fold frequency |
+| `iridescenceStrength` | `number` | `0.72` | Thin-film spectrum mix intensity (`0–1.5`) |
+| `fadeTop` | `number` | `0.72` | Top vertical fade range (`0.05–1.0`) |
+| `autoSway` | `boolean` | `true` | Gentle periodic viewing angle sway |
+| `interactive` | `boolean` | `true` | Pointer-driven tilt tracking |
+
+## Performance & Accessibility
+
+The core engine (`src/lib/foilEngine.ts`) applies four built-in safeguards:
+
+1. **DPR clamping** — Backing canvas resolution caps at `devicePixelRatio <= 2` via `ResizeObserver`.
+2. **Off-screen pause** — `IntersectionObserver` cancels `requestAnimationFrame` the moment the surface scrolls out of view.
+3. **Reduced motion** — Under `prefers-reduced-motion: reduce`, only a single static frame is rendered.
+4. **Graceful fallback** — If WebGL is unavailable or `webglcontextlost` fires, the component switches to its built-in CSS gradient layer without throwing.
+
+<Callout title="Multiple foil surfaces on one page">
+  Keep `renderMode="webgl"` for the Hero, and pass `renderMode="css"` on lower-page cards (such as `FeatureGrid`, `PricingTier`, and `CtaBanner`) so the entire page uses only a single WebGL context.
+</Callout>
+
+## Direct Engine Usage
+
+You can also mount the framework-agnostic engine directly on any `<canvas>`:
+
+```ts
+import { createFoilEngine, DEFAULT_FOIL_CONFIG } from "../lib/foilEngine";
+
+const handle = createFoilEngine({
+  canvas,
+  container,
+  config: {
+    ...DEFAULT_FOIL_CONFIG,
+    stripeDensity: 155,
+    fadeTop: 0.82,
+  },
+  onFallbackChange: (isFallback) => {
+    container.dataset.foilFallback = String(isFallback);
+  },
+  onResolvedDarkChange: (isDark) => {
+    container.dataset.foilResolved = isDark ? "dark" : "light";
+  },
+});
+
+// Clean up WebGL buffers, shaders, and observers on unmount
+handle.destroy();
+```

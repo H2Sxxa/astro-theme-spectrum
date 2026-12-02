@@ -1,0 +1,95 @@
+---
+import SlashEyebrow from "./SlashEyebrow.astro";
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+  defaultOpen?: boolean;
+}
+
+export interface Props {
+  id?: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  items?: FaqItem[];
+  divider?: boolean;
+  class?: string;
+}
+
+const {
+  id = "faq",
+  eyebrow = "FAQ",
+  title = "Common questions.",
+  description,
+  items = [],
+  divider = true,
+  class: className = "",
+} = Astro.props;
+
+const hasCustomItems = Astro.slots.has("default");
+const hasAside = Astro.slots.has("aside");
+---
+
+<section
+  id={id}
+  class:list={[
+    "scroll-mt-24 py-24 sm:py-32",
+    divider && "border-t border-line",
+    className,
+  ]}
+>
+  <div class="grid gap-12 lg:grid-cols-12 lg:gap-20">
+    <div class="lg:col-span-4">
+      {eyebrow && <SlashEyebrow text={eyebrow} />}
+      <h2
+        class="mt-4 text-balance text-4xl leading-[1.03] tracking-[-0.04em] text-ink sm:text-5xl"
+        style="font-variation-settings: 'wght' 640, 'ROND' 24, 'opsz' 32"
+      >
+        {title}
+      </h2>
+      {description && (
+        <p class="mt-4 text-sm leading-relaxed text-muted">{description}</p>
+      )}
+      {hasAside && (
+        <div class="mt-6">
+          <slot name="aside" />
+        </div>
+      )}
+    </div>
+
+    <div class="divide-y divide-line border-y border-line lg:col-span-8">
+      {
+        hasCustomItems ? (
+          <slot />
+        ) : (
+          items.map((item) => (
+            <details class="group py-5" open={item.defaultOpen}>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-6 text-left text-[15px] font-medium text-ink transition-opacity hover:opacity-75 [&::-webkit-details-marker]:hidden">
+                <span>{item.question}</span>
+                <span
+                  class="grid size-6 shrink-0 place-items-center text-muted transition-transform duration-200 group-open:rotate-45"
+                  aria-hidden="true"
+                >
+                  <svg
+                    class="size-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+              </summary>
+              <p class="mt-3.5 max-w-2xl text-sm leading-relaxed text-muted">
+                {item.answer}
+              </p>
+            </details>
+          ))
+        )
+      }
+    </div>
+  </div>
+</section>

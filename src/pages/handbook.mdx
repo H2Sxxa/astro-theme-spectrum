@@ -1,0 +1,104 @@
+---
+layout: ../layouts/DocsLayout.astro
+section: Getting Started
+order: 1
+sidebarTitle: Handbook
+title: Spectrum Handbook
+description: Directory structure, variable font conventions, optical foil usage, and local commands.
+---
+
+import Callout from "../components/Callout.astro";
+
+Spectrum brings together **Allo variable typography**, **Tailwind CSS 4**, **MDX**, and a zero-dependency **WebGL holographic foil engine**. This page itself is `src/pages/handbook.mdx`, rendered with `@tailwindcss/typography` (`prose`) and Astro's dual-theme Shiki syntax highlighting.
+
+<Callout title="Font bundling">
+  The variable typeface is imported once in `src/layouts/BaseLayout.astro` via `import "allo-font";`. Vite bundles the `woff2` asset and rewrites `url()` automatically.
+</Callout>
+
+## Directory Structure
+
+```text
+src/
+  components/
+    home/               Composable homepage sections
+    HolographicFoilBackground.astro
+    SiteFooter.astro
+    Callout.astro
+  layouts/
+    BaseLayout.astro    Site shell + radial theme transition
+    DocsLayout.astro    3-column docs layout (nav + prose + TOC)
+  lib/
+    foilEngine.ts       Framework-agnostic WebGL optical shader
+  pages/
+    index.astro         Homepage composition
+    handbook.mdx        Documentation entry
+  styles/
+    global.css          Tailwind v4 theme tokens & prose rules
+```
+
+## Font Axes
+
+Allo exposes three continuous axes that work across both documentation prose and monumental display headings:
+
+| Axis | Range | Default | Purpose |
+| --- | --- | --- | --- |
+| `wght` | `100–900` | `400` | Stroke weight |
+| `opsz` | `9–32` | `14` | Optical size compensation |
+| `ROND` | `0–100` | `50` | Corner roundness |
+
+Override axes locally with inline styles when you need exact optical tuning:
+
+```astro
+<h2 style="font-variation-settings: 'wght' 640, 'ROND' 24, 'opsz' 32">
+  Calm planes. Sharp hierarchy.
+</h2>
+```
+
+> Note: `font-variation-settings` overrides standard properties such as `font-weight`. Reserve it for display headings and fine optical accents.
+
+## Holographic Foil
+
+Mount `HolographicFoilBackground` inside any `relative overflow-hidden` container. Use `renderMode="webgl"` for focal hero surfaces and `renderMode="css"` for lightweight secondary cards:
+
+```astro
+---
+import HolographicFoilBackground from "../components/HolographicFoilBackground.astro";
+---
+
+<section class="relative overflow-hidden border border-line p-10">
+  <HolographicFoilBackground
+    renderMode="webgl"
+    stripeDensity={155}
+    waveFrequency={1.65}
+    iridescenceStrength={0.72}
+    fadeTop={0.82}
+  />
+  <div class="relative z-10">Your content</div>
+</section>
+```
+
+The underlying engine in `src/lib/foilEngine.ts` exposes a pure TypeScript factory if you want to drive a custom canvas directly:
+
+```ts
+import { createFoilEngine, DEFAULT_FOIL_CONFIG } from "../lib/foilEngine";
+
+const engine = createFoilEngine({
+  canvas,
+  container,
+  config: { ...DEFAULT_FOIL_CONFIG, stripeDensity: 140 },
+  onFallbackChange: (fallback) => {
+    container.dataset.foilFallback = String(fallback);
+  },
+  onResolvedDarkChange: (isDark) => {
+    container.dataset.foilResolved = isDark ? "dark" : "light";
+  },
+});
+```
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `pnpm dev` | Start local development server |
+| `pnpm build` | Generate static output in `dist/` |
+| `pnpm preview` | Preview the production build locally |

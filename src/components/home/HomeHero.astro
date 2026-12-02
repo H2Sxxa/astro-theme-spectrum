@@ -1,0 +1,93 @@
+---
+import { withBase } from "../../lib/url";
+import HolographicFoilBackground from "../HolographicFoilBackground.astro";
+import type { Props as FoilProps } from "../HolographicFoilBackground.astro";
+
+export interface Props {
+  title?: string;
+  description?: string;
+  actionLabel?: string;
+  actionHref?: string;
+  cue?: string;
+  foil?: Omit<FoilProps, "class" | "className">;
+}
+
+const {
+  title = "Spectrum.",
+  description = "The variable-font Astro theme for documentation and product stories.",
+  actionLabel = "Open Handbook",
+  actionHref = "/handbook/",
+  cue = "Docs · Components · MDX",
+  foil,
+} = Astro.props;
+
+const hasCustomAction = Astro.slots.has("default");
+---
+
+<section
+  class="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden border-b border-line px-6 pt-24 pb-28 text-center"
+>
+  <HolographicFoilBackground
+    stripeDensity={foil?.stripeDensity ?? 155}
+    waveFrequency={foil?.waveFrequency ?? 1.65}
+    iridescenceStrength={foil?.iridescenceStrength ?? 0.72}
+    fadeTop={foil?.fadeTop ?? 0.82}
+    mode={foil?.mode}
+    renderMode={foil?.renderMode}
+    autoSway={foil?.autoSway}
+    interactive={foil?.interactive}
+  />
+
+  <div class="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
+    <h1
+      data-hero-title
+      class="text-balance text-[clamp(3.9rem,11vw,8.5rem)] leading-[0.92] tracking-[-0.055em] text-ink"
+      style="font-variation-settings: 'wght' 580, 'ROND' 20, 'opsz' 32"
+    >
+      {title}
+    </h1>
+
+    <p
+      class="mt-6 max-w-[44ch] text-balance text-base leading-relaxed text-muted sm:text-lg"
+      style="font-variation-settings: 'wght' 420, 'ROND' 45, 'opsz' 18"
+    >
+      {description}
+    </p>
+
+    <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
+      {
+        hasCustomAction ? (
+          <slot />
+        ) : (
+          <a
+            href={withBase(actionHref)}
+            class="group inline-flex items-center gap-2 border-b-[1.5px] border-ink pb-1 text-sm font-medium tracking-[-0.01em] text-ink transition-[opacity,gap] duration-150 hover:gap-3 hover:opacity-75 sm:text-[15px]"
+          >
+            <span>{actionLabel}</span>
+            <svg
+              class="size-4 transition-transform duration-150 group-hover:translate-x-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    cue && (
+      <p class="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
+        {cue}
+      </p>
+    )
+  }
+</section>

@@ -1,0 +1,64 @@
+---
+layout: ../../layouts/DocsLayout.astro
+section: Building
+order: 1
+title: Home Components
+description: Composable, flat Constructivist sections under src/components/home/ designed for props and slots.
+---
+
+import Callout from "../../components/Callout.astro";
+
+Every homepage section lives in `src/components/home/` as an independent Astro component. Each block supports **data props** for fast setup and **named slots** when you want full control over the markup.
+
+## Available Blocks
+
+| Component | Purpose | Key Slots |
+| --- | --- | --- |
+| `HomeHero` | Full-viewport optical hero | `default` (custom action area) |
+| `FeatureGrid` | `5 : 7` flat mosaic with optional foil lead | `lead`, `default` |
+| `SplitShowcase` | Alternating `5 : 7` editorial showcase | `media`, `action`, `default` |
+| `PricingSection` | `1px`-divided 2 or 3 column flat pricing | `default` (custom `PricingTier`s) |
+| `FaqSection` | Zero-JS native `<details>` accordion | `aside`, `default` |
+| `CtaBanner` | Full-width closing optical band | `default` (custom buttons) |
+
+## Customizing via Slots
+
+For example, replace the default `Open Handbook` link inside `HomeHero` with your own button group:
+
+```astro
+---
+import HomeHero from "../components/home/HomeHero.astro";
+---
+
+<HomeHero
+  slot="hero"
+  title="Spectrum."
+  description="The variable-font Astro theme for documentation and product stories."
+>
+  <a href="/handbook/" class="bg-ink px-6 py-3 text-sm font-medium text-paper">
+    Get Started →
+  </a>
+  <a href="/docs/components/" class="border border-line px-6 py-3 text-sm text-ink">
+    Components
+  </a>
+</HomeHero>
+```
+
+## Composing Custom Media
+
+`SplitShowcase` keeps the text column and `media` column completely decoupled. Pass any Astro component, code block, or image into `slot="media"`:
+
+```astro
+<SplitShowcase
+  eyebrow="Typography"
+  title="One font, infinite tone."
+  description="Tune weight, roundness, and optical size directly in CSS."
+  mediaPosition="right"
+>
+  <VariablePlayground slot="media" />
+</SplitShowcase>
+```
+
+<Callout title="Reordering or removing sections">
+  Sections never depend on sibling CSS. Delete `<PricingSection />` or reorder `<SplitShowcase />` inside `src/pages/index.astro` without breaking vertical rhythm.
+</Callout>

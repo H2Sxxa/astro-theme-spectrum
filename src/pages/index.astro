@@ -1,0 +1,148 @@
+---
+import VariablePlayground from "../components/VariablePlayground.astro";
+import CtaBanner from "../components/home/CtaBanner.astro";
+import FaqSection, { type FaqItem } from "../components/home/FaqSection.astro";
+import FeatureGrid, { type FeatureItem } from "../components/home/FeatureGrid.astro";
+import HomeHero from "../components/home/HomeHero.astro";
+import PricingSection, { type PricingTierItem } from "../components/home/PricingSection.astro";
+import SplitShowcase from "../components/home/SplitShowcase.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { withBase } from "../lib/url";
+
+const overviewItems: FeatureItem[] = [
+  {
+    index: "01",
+    title: "Single Variable Typeface",
+    description:
+      "Allo scales effortlessly from monumental display titles to calm documentation prose with three live axes.",
+  },
+  {
+    index: "02",
+    title: "Modular Home Blocks",
+    description:
+      "Drop in data props for quick shipping, or pass named Astro slots to build custom interactive sections.",
+  },
+  {
+    index: "03",
+    title: "Unified Docs & Product",
+    description:
+      "MDX handbooks and landing surfaces share one flat Tailwind v4 palette in both light and dark modes.",
+  },
+];
+
+const pricingTiers: PricingTierItem[] = [
+  {
+    name: "Open Source",
+    price: "$0",
+    period: "forever",
+    description: "For personal sites, open-source documentation, and independent builds.",
+    features: [
+      "Astro 7 + Tailwind v4 + MDX core",
+      "Allo variable font & theme tokens",
+      "All composable components/home blocks",
+    ],
+    ctaLabel: "Read Handbook",
+    ctaHref: "/handbook/",
+  },
+  {
+    name: "Studio",
+    price: "$49",
+    period: "one-time",
+    description: "For teams shipping cohesive product pages and documentation together.",
+    features: [
+      "Everything in Open Source",
+      "WebGL + CSS optical foil background",
+      "Commercial license for unlimited sites",
+    ],
+    ctaLabel: "Get Studio",
+    ctaHref: "/handbook/",
+    featured: true,
+  },
+];
+
+const faqItems: FaqItem[] = [
+  {
+    question: "How easy is it to customize the homepage blocks?",
+    answer:
+      "Every block under src/components/home/ is plain Astro + Tailwind. Swap props for fast edits, or pass named slots to completely reshape any plane.",
+    defaultOpen: true,
+  },
+  {
+    question: "Can I remove Pricing for a pure documentation site?",
+    answer:
+      "Yes. Each section is completely independent—remove or reorder any block in index.astro without touching layout styles.",
+  },
+  {
+    question: "Can I replace Allo with my own variable font?",
+    answer:
+      "Change --font-sans in src/styles/global.css and swap the font import in BaseLayout.astro; every heading and spacing token stays balanced.",
+  },
+];
+---
+
+<BaseLayout
+  title="Spectrum · Astro Theme"
+  description="The variable-font Astro theme for documentation and product stories."
+>
+  <HomeHero
+    slot="hero"
+    title="Spectrum."
+    description="The variable-font Astro theme for documentation and product stories."
+    actionLabel="Open Handbook"
+    actionHref="/handbook/"
+  />
+
+  <FeatureGrid
+    id="overview"
+    eyebrow="Architecture"
+    title="Calm planes. Sharp hierarchy."
+    description="Every section is composed from flat typographic blocks—zero drop shadows, zero visual clutter, and completely customizable via Astro slots."
+    items={overviewItems}
+    leadFoil={true}
+    divider={false}
+  />
+
+  <SplitShowcase
+    id="playground"
+    eyebrow="Typography"
+    title="One font, infinite tone."
+    description="Adjust weight, roundness, and optical size directly in CSS. No extra weights to load, no layout shift."
+    actionLabel="Font conventions"
+    actionHref="/handbook/"
+    mediaPosition="right"
+  >
+    <VariablePlayground slot="media" />
+  </SplitShowcase>
+
+  <PricingSection
+    id="pricing"
+    eyebrow="Pricing"
+    title="Two clear planes."
+    columns={2}
+    tiers={pricingTiers}
+  />
+
+  <FaqSection
+    id="faq"
+    eyebrow="FAQ"
+    title="Common questions."
+    items={faqItems}
+  >
+    <a
+      slot="aside"
+      href={withBase("/handbook/")}
+      class="inline-flex items-center gap-2 border-b border-ink pb-0.5 text-sm font-medium text-ink transition-opacity hover:opacity-75"
+    >
+      <span>Read the handbook</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </FaqSection>
+
+  <CtaBanner
+    class="mt-6"
+    eyebrow="Get Started"
+    title="Make Spectrum yours."
+    actionLabel="Open Handbook"
+    actionHref="/handbook/"
+  />
+</BaseLayout>

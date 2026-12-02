@@ -1,0 +1,106 @@
+---
+import { withBase } from "../../lib/url";
+import SlashEyebrow from "./SlashEyebrow.astro";
+
+export interface Props {
+  id?: string;
+  eyebrow?: string;
+  title: string;
+  description: string;
+  highlights?: string[];
+  actionLabel?: string;
+  actionHref?: string;
+  mediaPosition?: "left" | "right";
+  divider?: boolean;
+  class?: string;
+}
+
+const {
+  id,
+  eyebrow,
+  title,
+  description,
+  highlights = [],
+  actionLabel,
+  actionHref,
+  mediaPosition = "right",
+  divider = true,
+  class: className = "",
+} = Astro.props;
+
+const hasCustomAction = Astro.slots.has("action");
+const hasCustomCopy = Astro.slots.has("default");
+---
+
+<section
+  id={id}
+  class:list={[
+    "scroll-mt-24 py-24 sm:py-32",
+    divider && "border-t border-line",
+    className,
+  ]}
+>
+  <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+    <div
+      class:list={[
+        "lg:col-span-5",
+        mediaPosition === "left" && "lg:order-2",
+      ]}
+    >
+      {
+        hasCustomCopy ? (
+          <slot />
+        ) : (
+          <>
+            {eyebrow && <SlashEyebrow text={eyebrow} />}
+            <h2
+              class="mt-4 text-balance text-4xl leading-[1.03] tracking-[-0.04em] text-ink sm:text-5xl"
+              style="font-variation-settings: 'wght' 640, 'ROND' 24, 'opsz' 32"
+            >
+              {title}
+            </h2>
+            <p class="mt-4 text-base leading-relaxed text-muted">
+              {description}
+            </p>
+
+            {highlights.length > 0 && (
+              <ul class="mt-6 space-y-2.5 border-t border-line pt-6 text-sm text-muted">
+                {highlights.map((point) => (
+                  <li class="flex items-start gap-2.5">
+                    <span class="mt-2 inline-block size-1.5 shrink-0 rounded-full bg-ink/50" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {(hasCustomAction || (actionLabel && actionHref)) && (
+              <div class="mt-7">
+                {hasCustomAction ? (
+                  <slot name="action" />
+                ) : (
+                  <a
+                    href={withBase(actionHref)}
+                    class="group inline-flex items-center gap-2 border-b border-ink pb-0.5 text-sm font-medium text-ink transition-[opacity,gap] duration-150 hover:gap-2.5 hover:opacity-75"
+                  >
+                    <span>{actionLabel}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                )}
+              </div>
+            )}
+          </>
+        )
+      }
+    </div>
+
+    <div
+      class:list={[
+        "lg:col-span-7",
+        mediaPosition === "left" && "lg:order-1",
+      ]}
+    >
+      <slot name="media" />
+    </div>
+  </div>
+</section>

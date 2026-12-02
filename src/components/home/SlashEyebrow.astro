@@ -1,0 +1,28 @@
+---
+export interface Props {
+  text: string;
+  class?: string;
+}
+
+const { text, class: className = "" } = Astro.props;
+---
+
+<p
+  class:list={[
+    "inline-flex items-center gap-2.5 font-sans text-[13px] tracking-[0.14em] text-muted uppercase",
+    className,
+  ]}
+  style="font-variation-settings: 'wght' 600, 'ROND' 20, 'opsz' 14"
+>
+  <span
+    class="inline-flex tracking-[-0.06em] text-ink select-none"
+    style="font-variation-settings: 'wght' 760, 'ROND' 0, 'opsz' 14"
+    aria-hidden="true"
+  >
+    <span class="opacity-20">/</span>
+    <span class="opacity-40">/</span>
+    <span class="opacity-65">/</span>
+    <span class="opacity-100">/</span>
+  </span>
+  <span>{text}</span>
+</p>

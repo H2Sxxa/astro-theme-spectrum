@@ -1,0 +1,55 @@
+---
+import PricingTier, { type PricingTierItem } from "./PricingTier.astro";
+import SectionShell from "./SectionShell.astro";
+
+export type { PricingTierItem };
+
+export interface Props {
+  id?: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  tiers?: PricingTierItem[];
+  columns?: 2 | 3;
+  divider?: boolean;
+  class?: string;
+}
+
+const {
+  id = "pricing",
+  eyebrow = "Pricing",
+  title = "Two clear planes.",
+  description,
+  tiers = [],
+  columns = 2,
+  divider = true,
+  class: className = "",
+} = Astro.props;
+
+const hasCustomTiers = Astro.slots.has("default");
+---
+
+<SectionShell
+  id={id}
+  eyebrow={eyebrow}
+  title={title}
+  description={description}
+  align="left"
+  divider={divider}
+  class={className}
+>
+  <div
+    class:list={[
+      "grid gap-px border border-line bg-line",
+      columns === 2 ? "md:grid-cols-2" : "lg:grid-cols-3",
+    ]}
+  >
+    {
+      hasCustomTiers ? (
+        <slot />
+      ) : (
+        tiers.map((tier) => <PricingTier {...tier} />)
+      )
+    }
+  </div>
+</SectionShell>

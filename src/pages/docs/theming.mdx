@@ -1,0 +1,60 @@
+---
+layout: ../../layouts/DocsLayout.astro
+section: Building
+order: 3
+title: Theming & Dark Mode
+description: Flat palette tokens, radial View Transition switching, and Shiki dual-theme code blocks.
+---
+
+import Callout from "../../components/Callout.astro";
+
+Spectrum uses a flat, high-contrast neutral palette mapped through Tailwind v4 `@theme inline` tokens in `src/styles/global.css`.
+
+## Color Tokens
+
+| Token | Light | Dark | Usage |
+| --- | --- | --- | --- |
+| `--paper` | `#ffffff` | `#0c0d10` | Page background & foil top fade |
+| `--surface` | `#ffffff` | `#12141a` | Grid cells & pricing planes |
+| `--tint` | `#f6f7f9` | `#151820` | Code blocks, callouts & playground |
+| `--ink` | `oklch(21% 0.02 280)` | `oklch(96% 0.004 280)` | Primary text & inverted CTAs |
+| `--muted` | `oklch(52% 0.014 280)` | `oklch(71% 0.015 280)` | Body prose & labels |
+| `--line` | `rgba(15, 23, 42, 0.1)` | `rgba(255, 255, 255, 0.12)` | `1px` structural grid dividers |
+
+## Radial Theme Transition
+
+Clicking the theme button in `BaseLayout.astro` uses the native View Transitions API with a pure-CSS `@keyframes spectrum-radial-reveal` expanding from the toggle button's exact coordinates:
+
+```css
+@keyframes spectrum-radial-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+}
+```
+
+During the transition, `BaseLayout` dispatches `spectrum:theme-snap` so `foilEngine.ts` locks the WebGL frame synchronously with the browser snapshot, then resumes seamlessly on `spectrum:theme-done`.
+
+## Shiki Code Highlighting
+
+Dual-theme syntax highlighting is configured in `astro.config.mjs`:
+
+```js
+export default defineConfig({
+  markdown: {
+    shikiConfig: {
+      themes: {
+        light: "github-light",
+        dark: "github-dark-default",
+      },
+    },
+  },
+});
+```
+
+<Callout title="Customizing syntax themes">
+  Swap `github-light` or `github-dark-default` for any built-in Shiki theme name (such as `min-light`, `vitesse-light`, or `vesper`)—no extra CSS changes are required.
+</Callout>

@@ -1,0 +1,131 @@
+---
+/**
+ * Lightweight native-scroll overlay scrollbar for full-bleed Hero pages.
+ * Preserves 100% native scroll physics while eliminating the right-edge gutter.
+ */
+---
+
+<div
+  data-overlay-track
+  aria-hidden="true"
+  class="pointer-events-none fixed top-[4.25rem] right-1.5 bottom-2 z-40 hidden w-2.5 opacity-0 transition-opacity duration-300 [@media(pointer:fine)]:block"
+>
+  <div
+    data-overlay-thumb
+    class="pointer-events-auto absolute right-0 w-1 cursor-grab bg-ink/18 transition-[width,background-color] duration-150 hover:w-1.5 hover:bg-ink/40 active:w-1.5 active:cursor-grabbing active:bg-ink/50"
+  ></div>
+</div>
+
+<script>
+  const track = document.querySelector<HTMLElement>("[data-overlay-track]");
+  const thumb = document.querySelector<HTMLElement>("[data-overlay-thumb]");
+
+  if (track && thumb) {
+    let hideTimer = 0;
+    let dragging = false;
+    let dragStartY = 0;
+    let dragStartScroll = 0;
+    let hovering = false;
+
+    const getMetrics = () => {
+      const doc = document.documentElement;
+      const viewportH = window.innerHeight;
+      const scrollH = doc.scrollHeight;
+      const maxScroll = Math.max(0, scrollH - viewportH);
+      const trackH = track.clientHeight;
+      const thumbH = maxScroll > 0 ? Math.max(36, Math.round((viewportH / scrollH) * trackH)) : 0;
+      const maxThumbTop = Math.max(0, trackH - thumbH);
+      return { maxScroll, thumbH, maxThumbTop };
+    };
+
+    const show = (): void => {
+      const { maxScroll } = getMetrics();
+      if (maxScroll <= 0) {
+        track.style.opacity = "0";
+        return;
+      }
+      track.style.opacity = "1";
+      window.clearTimeout(hideTimer);
+      if (!dragging && !hovering) {
+        hideTimer = window.setTimeout(() => {
+          track.style.opacity = "0";
+        }, 900);
+      }
+    };
+
+    const sync = (): void => {
+      const { maxScroll, thumbH, maxThumbTop } = getMetrics();
+      if (maxScroll <= 0) {
+        thumb.style.height = "0px";
+        track.style.opacity = "0";
+        return;
+      }
+      const ratio = window.scrollY / maxScroll;
+      const top = Math.round(ratio * maxThumbTop);
+      thumb.style.height = `${thumbH}px`;
+      thumb.style.transform = `translate3d(0, ${top}px, 0)`;
+    };
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        sync();
+        show();
+      },
+      { passive: true },
+    );
+
+    window.addEventListener("resize", sync, { passive: true });
+    new ResizeObserver(sync).observe(document.body);
+
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        if (dragging) return;
+        const nearRight = window.innerWidth - event.clientX <= 22;
+        if (nearRight !== hovering) {
+          hovering = nearRight;
+          if (hovering) {
+            sync();
+            show();
+          } else {
+            show();
+          }
+        }
+      },
+      { passive: true },
+    );
+
+    thumb.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      dragging = true;
+      dragStartY = event.clientY;
+      dragStartScroll = window.scrollY;
+      thumb.setPointerCapture(event.pointerId);
+      show();
+    });
+
+    thumb.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const { maxScroll, maxThumbTop } = getMetrics();
+      if (maxThumbTop <= 0) return;
+      const deltaY = event.clientY - dragStartY;
+      const nextScroll = dragStartScroll + (deltaY / maxThumbTop) * maxScroll;
+      window.scrollTo({ top: nextScroll, behavior: "instant" });
+    });
+
+    const endDrag = (event: PointerEvent): void => {
+      if (!dragging) return;
+      dragging = false;
+      if (thumb.hasPointerCapture(event.pointerId)) {
+        thumb.releasePointerCapture(event.pointerId);
+      }
+      show();
+    };
+
+    thumb.addEventListener("pointerup", endDrag);
+    thumb.addEventListener("pointercancel", endDrag);
+
+    sync();
+  }
+</script>

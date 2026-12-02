@@ -1,0 +1,105 @@
+---
+import { withBase } from "../../lib/url";
+import HolographicFoilBackground from "../HolographicFoilBackground.astro";
+
+export interface PricingTierItem {
+  name: string;
+  badge?: string;
+  price: string;
+  period?: string;
+  description: string;
+  features: string[];
+  ctaLabel?: string;
+  ctaHref?: string;
+  featured?: boolean;
+}
+
+export type Props = PricingTierItem & {
+  class?: string;
+};
+
+const {
+  name,
+  badge,
+  price,
+  period,
+  description,
+  features,
+  ctaLabel = "Get Started",
+  ctaHref = "/handbook/",
+  featured = false,
+  class: className = "",
+} = Astro.props;
+
+const hasCustomCta = Astro.slots.has("default");
+---
+
+<article
+  class:list={[
+    "relative flex flex-col justify-between gap-9 overflow-hidden bg-surface p-8 sm:p-11",
+    className,
+  ]}
+>
+  {
+    featured && (
+      <HolographicFoilBackground
+        renderMode="css"
+        stripeDensity={140}
+        fadeTop={0.78}
+        iridescenceStrength={0.68}
+      />
+    )
+  }
+
+  <div class="relative z-10">
+    <div class="flex items-center justify-between gap-3">
+      <p class="font-mono text-[11.5px] tracking-[0.12em] text-muted uppercase">
+        {name}
+      </p>
+      {badge && (
+        <span class="font-mono text-[11px] tracking-[0.08em] text-ink uppercase">
+          {badge}
+        </span>
+      )}
+    </div>
+
+    <div class="mt-4 flex items-baseline gap-2">
+      <span
+        class="text-5xl leading-[0.95] tracking-[-0.05em] tabular-nums text-ink sm:text-[3.5rem]"
+        style="font-variation-settings: 'wght' 620, 'ROND' 24, 'opsz' 32"
+      >
+        {price}
+      </span>
+      {period && <span class="text-sm text-muted">{period}</span>}
+    </div>
+
+    <p class="mt-3.5 max-w-sm text-[15px] leading-relaxed text-muted">{description}</p>
+
+    <ul class="mt-7 space-y-2.5 border-t border-line pt-6 text-[14.5px] text-ink/90">
+      {features.map((feat) => (
+        <li>{feat}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="relative z-10">
+    {
+      hasCustomCta ? (
+        <slot />
+      ) : (
+        <a
+          href={withBase(ctaHref)}
+          class:list={[
+            "inline-flex w-full items-center justify-between px-5 py-3.5 text-sm font-medium transition-opacity hover:opacity-80",
+            featured
+              ? "bg-ink text-paper"
+              : "bg-tint text-ink",
+          ]}
+        >
+          <span>{ctaLabel}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      )
+    }
+  </div>
+</article>

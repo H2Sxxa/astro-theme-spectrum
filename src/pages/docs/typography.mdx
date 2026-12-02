@@ -1,0 +1,46 @@
+---
+layout: ../../layouts/DocsLayout.astro
+section: Getting Started
+order: 2
+title: Typography & Axes
+description: Working with the Allo variable typeface, optical sizing, and custom font swaps.
+---
+
+import Callout from "../../components/Callout.astro";
+import VariablePlayground from "../../components/VariablePlayground.astro";
+
+Spectrum is built around a single variable typeface—**Allo**—giving you continuous control over weight, roundness, and optical size without shipping multiple static font weights.
+
+## Live Playground
+
+Because docs pages are standard MDX, you can embed interactive Astro components directly inside documentation prose:
+
+<div class="not-prose my-8">
+  <VariablePlayground />
+</div>
+
+## Recommended Presets
+
+Use consistent axis combinations across display, section, and body roles so the page maintains a clear Constructivist hierarchy:
+
+| Role | `wght` | `ROND` | `opsz` | Tracking |
+| --- | --- | --- | --- | --- |
+| Hero display | `580` | `20` | `32` | `-0.055em` |
+| Section heading | `640` | `24` | `32` | `-0.04em` |
+| Eyebrow / label | `600` | `20` | `14` | `+0.14em` |
+| Body copy | `400` | `50` | `14` | `0` |
+
+## Swapping the Typeface
+
+To replace Allo with your own variable font, remove `import "allo-font"` from `src/layouts/BaseLayout.astro` and update `--font-sans` in `src/styles/global.css`:
+
+```css
+@theme inline {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+}
+```
+
+<Callout tone="warn" title="Standard font-weight vs variation axes">
+  When `font-variation-settings` is set inline, it takes precedence over CSS `font-weight`. If you switch to a font without a `ROND` axis, remove the inline `font-variation-settings` styles on headings.
+</Callout>

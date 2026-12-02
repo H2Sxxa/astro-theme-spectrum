@@ -1,0 +1,77 @@
+---
+import { withBase } from "../../lib/url";
+import HolographicFoilBackground from "../HolographicFoilBackground.astro";
+import type { Props as FoilProps } from "../HolographicFoilBackground.astro";
+import SlashEyebrow from "./SlashEyebrow.astro";
+
+export interface Props {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  actionLabel?: string;
+  actionHref?: string;
+  foil?: Omit<FoilProps, "class" | "className">;
+  class?: string;
+}
+
+const {
+  eyebrow = "Get Started",
+  title = "Make Spectrum yours.",
+  description,
+  actionLabel = "Open Handbook",
+  actionHref = "/handbook/",
+  foil,
+  class: className = "",
+} = Astro.props;
+
+const hasCustomAction = Astro.slots.has("default");
+---
+
+<section
+  class:list={[
+    "relative flex flex-wrap items-end justify-between gap-8 overflow-hidden border border-line bg-surface px-8 py-16 sm:px-12 sm:py-22",
+    className,
+  ]}
+>
+  <HolographicFoilBackground
+    renderMode={foil?.renderMode ?? "css"}
+    stripeDensity={foil?.stripeDensity ?? 150}
+    waveFrequency={foil?.waveFrequency ?? 1.7}
+    iridescenceStrength={foil?.iridescenceStrength ?? 0.68}
+    fadeTop={foil?.fadeTop ?? 0.78}
+    mode={foil?.mode}
+    autoSway={foil?.autoSway}
+    interactive={foil?.interactive}
+  />
+
+  <div class="relative z-10 max-w-xl">
+    {eyebrow && <SlashEyebrow text={eyebrow} />}
+    <h2
+      class="mt-4 text-balance text-4xl leading-[0.96] tracking-[-0.045em] text-ink sm:text-5xl lg:text-[3.75rem]"
+      style="font-variation-settings: 'wght' 640, 'ROND' 22, 'opsz' 32"
+    >
+      {title}
+    </h2>
+    {description && (
+      <p class="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-muted">
+        {description}
+      </p>
+    )}
+  </div>
+
+  <div class="relative z-10 flex flex-wrap items-center gap-4">
+    {
+      hasCustomAction ? (
+        <slot />
+      ) : (
+        <a
+          href={withBase(actionHref)}
+          class="inline-flex items-center gap-3 bg-ink px-7 py-3.5 text-sm font-medium text-paper transition-opacity hover:opacity-80"
+        >
+          <span>{actionLabel}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      )
+    }
+  </div>
+</section>

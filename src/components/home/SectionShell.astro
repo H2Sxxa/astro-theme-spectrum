@@ -1,0 +1,71 @@
+---
+import SlashEyebrow from "./SlashEyebrow.astro";
+
+export interface Props {
+  id?: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  align?: "left" | "center";
+  divider?: boolean;
+  class?: string;
+}
+
+const {
+  id,
+  eyebrow,
+  title,
+  description,
+  align = "left",
+  divider = true,
+  class: className = "",
+} = Astro.props;
+
+const isCenter = align === "center";
+const hasHeader = Boolean(eyebrow || title || description || Astro.slots.has("header"));
+---
+
+<section
+  id={id}
+  class:list={[
+    "scroll-mt-24 py-24 sm:py-32",
+    divider && "border-t border-line",
+    className,
+  ]}
+>
+  {
+    hasHeader && (
+      <header
+        class:list={[
+          "mb-14 sm:mb-20",
+          isCenter ? "mx-auto max-w-xl text-center" : "max-w-xl",
+        ]}
+      >
+        {
+          Astro.slots.has("header") ? (
+            <slot name="header" />
+          ) : (
+            <>
+              {eyebrow && <SlashEyebrow text={eyebrow} />}
+              {title && (
+                <h2
+                  class="mt-4 text-balance text-4xl leading-[1.02] tracking-[-0.04em] text-ink sm:text-5xl lg:text-[3.4rem]"
+                  style="font-variation-settings: 'wght' 640, 'ROND' 24, 'opsz' 32"
+                >
+                  {title}
+                </h2>
+              )}
+              {description && (
+                <p class="mt-4 text-balance text-base leading-relaxed text-muted">
+                  {description}
+                </p>
+              )}
+            </>
+          )
+        }
+      </header>
+    )
+  }
+
+  <slot />
+</section>

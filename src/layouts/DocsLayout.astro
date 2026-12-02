@@ -1,0 +1,214 @@
+---
+import type { MarkdownHeading } from "astro";
+import SlashEyebrow from "../components/home/SlashEyebrow.astro";
+import { siteConfig } from "../config/site";
+import { getDocPagination, getDocsSidebar, isCurrentPath } from "../lib/docs";
+import { withBase } from "../lib/url";
+import type { DocFrontmatter, NavGroup } from "../types/site";
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  frontmatter: DocFrontmatter;
+  headings?: MarkdownHeading[];
+  extraSidebar?: readonly NavGroup[];
+}
+
+const { frontmatter, headings = [], extraSidebar = [] } = Astro.props;
+const currentPath = Astro.url.pathname;
+const sidebar = await getDocsSidebar(extraSidebar);
+const pagination = await getDocPagination(currentPath, frontmatter);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout
+  title={`${frontmatter.title} · ${siteConfig.brand}`}
+  description={frontmatter.description}
+  wide
+>
+  <div class="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-14 xl:grid-cols-[15.5rem_minmax(0,1fr)_14rem] xl:gap-16 2xl:gap-20">
+    <!-- Mobile Docs Bar: Navigation + On This Page (Zero JS) -->
+    <div class="grid gap-px border border-line bg-line lg:hidden sm:grid-cols-2">
+      <details class="group bg-tint">
+        <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+          <span>Menu</span>
+          <span class="font-mono text-sm text-muted transition-transform duration-150 group-open:rotate-45">+</span>
+        </summary>
+        <nav aria-label="Documentation navigation" class="space-y-5 border-t border-line bg-surface px-4 py-4">
+          {sidebar.map((group) => (
+            <div>
+              <p
+                class="text-[11px] tracking-[0.12em] text-ink uppercase"
+                style="font-variation-settings: 'wght' 620, 'ROND' 20, 'opsz' 14"
+              >
+                {group.title}
+              </p>
+              <ul class="mt-2 space-y-1.5 border-l border-line pl-3 text-sm">
+                {group.items.map((item) => {
+                  const active = isCurrentPath(item.href, currentPath);
+                  return (
+                    <li>
+                      <a
+                        href={withBase(item.href)}
+                        target={item.external ? "_blank" : undefined}
+                        rel={item.external ? "noopener noreferrer" : undefined}
+                        aria-current={active ? "page" : undefined}
+                        class:list={[
+                          "inline-flex items-center gap-1 py-1 transition-colors hover:text-ink",
+                          active ? "font-medium text-ink" : "text-muted",
+                        ]}
+                      >
+                        <span>{item.label}</span>
+                        {item.external && <span class="text-xs opacity-60" aria-hidden="true">↗</span>}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </details>
+
+      {tocHeadings.length > 0 && (
+        <details class="group bg-tint">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+            <span>On this page</span>
+            <span class="font-mono text-sm text-muted transition-transform duration-150 group-open:rotate-45">+</span>
+          </summary>
+          <nav aria-label="On this page" class="border-t border-line bg-surface px-4 py-4">
+            <ul class="space-y-1.5 border-l border-line pl-3 text-sm text-muted">
+              {tocHeadings.map((heading) => (
+                <li class={heading.depth === 3 ? "pl-3" : undefined}>
+                  <a href={`#${heading.slug}`} class="block py-1 transition-colors hover:text-ink">
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </details>
+      )}
+    </div>
+
+    <!-- Desktop Left Sidebar -->
+    <aside class="hidden lg:block">
+      <nav aria-label="Documentation navigation" class="sticky top-24 space-y-8">
+        {sidebar.map((group) => (
+          <div>
+            <p
+              class="text-[11px] tracking-[0.12em] text-ink uppercase"
+              style="font-variation-settings: 'wght' 620, 'ROND' 20, 'opsz' 14"
+            >
+              {group.title}
+            </p>
+            <ul class="mt-3 space-y-1.5 border-l border-line text-[13.5px]">
+              {group.items.map((item) => {
+                const active = isCurrentPath(item.href, currentPath);
+                return (
+                  <li>
+                    <a
+                      href={withBase(item.href)}
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
+                      aria-current={active ? "page" : undefined}
+                      class:list={[
+                        "-ml-px flex items-center gap-1 border-l-2 py-1 pl-3.5 transition-colors",
+                        active
+                          ? "border-ink font-medium text-ink"
+                          : "border-transparent text-muted hover:border-line hover:text-ink",
+                      ]}
+                    >
+                      <span>{item.label}</span>
+                      {item.external && <span class="text-xs opacity-60" aria-hidden="true">↗</span>}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </aside>
+
+    <!-- Center Prose Column -->
+    <article class="mx-auto w-full min-w-0 max-w-[48rem]">
+      <header class="border-b border-line pb-7 sm:pb-8">
+        <SlashEyebrow text={frontmatter.section ?? siteConfig.docs.defaultSection} />
+        <h1
+          class="mt-4 text-balance text-3xl leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl"
+          style="font-variation-settings: 'wght' 640, 'ROND' 24, 'opsz' 32"
+        >
+          {frontmatter.title}
+        </h1>
+        {frontmatter.description && (
+          <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+            {frontmatter.description}
+          </p>
+        )}
+      </header>
+
+      <div class="prose prose-spectrum mt-8 max-w-none sm:mt-10">
+        <slot />
+      </div>
+
+      {(pagination.prev || pagination.next) && (
+        <nav
+          aria-label="Page pagination"
+          class="mt-14 grid gap-px border border-line bg-line sm:mt-16 sm:grid-cols-2"
+        >
+          {pagination.prev ? (
+            <a href={withBase(pagination.prev.href)} class="bg-surface p-5 transition-colors hover:bg-tint">
+              <span class="block font-mono text-[11px] tracking-[0.1em] text-muted uppercase">
+                ← Previous
+              </span>
+              <span class="mt-1.5 block text-sm font-medium text-ink">
+                {pagination.prev.label}
+              </span>
+            </a>
+          ) : (
+            <div class="hidden bg-surface sm:block" />
+          )}
+
+          {pagination.next ? (
+            <a
+              href={withBase(pagination.next.href)}
+              class="bg-surface p-5 transition-colors hover:bg-tint sm:text-right"
+            >
+              <span class="block font-mono text-[11px] tracking-[0.1em] text-muted uppercase">
+                Next →
+              </span>
+              <span class="mt-1.5 block text-sm font-medium text-ink">
+                {pagination.next.label}
+              </span>
+            </a>
+          ) : (
+            <div class="hidden bg-surface sm:block" />
+          )}
+        </nav>
+      )}
+    </article>
+
+    <!-- Desktop Right Table of Contents -->
+    <aside class="hidden xl:block">
+      {tocHeadings.length > 0 && (
+        <nav aria-label="On this page" class="sticky top-24">
+          <p
+            class="text-[11px] tracking-[0.12em] text-ink uppercase"
+            style="font-variation-settings: 'wght' 620, 'ROND' 20, 'opsz' 14"
+          >
+            On this page
+          </p>
+          <ul class="mt-3 space-y-2 border-l border-line pl-3.5 text-[13px] text-muted">
+            {tocHeadings.map((heading) => (
+              <li class={heading.depth === 3 ? "pl-3" : undefined}>
+                <a href={`#${heading.slug}`} class="block transition-colors hover:text-ink">
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </aside>
+  </div>
+</BaseLayout>
