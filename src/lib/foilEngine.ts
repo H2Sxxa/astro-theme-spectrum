@@ -58,6 +58,8 @@ const FRAGMENT_SHADER_SOURCE = `
   uniform float u_waveFreq;
   uniform float u_strength;
   uniform float u_fadeTop;
+  uniform vec2 u_pressOrigin;
+  uniform float u_press;
 
   void main() {
     vec2 res = max(u_resolution, vec2(1.0));
@@ -65,38 +67,61 @@ const FRAGMENT_SHADER_SOURCE = `
     float aspect = res.x / res.y;
     vec2 p = vec2(uv.x * aspect, uv.y);
 
-    // 45-deg micro-grating (bottom-left to top-right '/')
-    float diag = (p.x - p.y) * u_stripeDensity;
-    float gratingWave = 0.5 + 0.5 * sin(diag * 6.2831853);
-    float rib = mix(0.22, 1.0, smoothstep(0.15, 0.85, gratingWave));
+    // 0. Physically-based concave dimple (surface-normal slope + directional lighting)
+    vec2 originP = vec2(u_pressOrigin.x * aspect, u_pressOrigin.y);
+    vec2 delta = p - originP;
+    float distSq = dot(delta, delta);
+    float gauss = exp(-distSq * 9.5);
+    // Gradient of concave height h = -u_press * gauss -> slope points outward from center
+    vec2 slope = delta * (u_press * gauss * 6.8);
+    // Soft studio key light from top-left: far-side inner slope catches light, near-side shades
+    vec2 lightDir = normalize(vec2(-0.62, 0.78));
+    float slopeLight = dot(slope, lightDir);
+    vec2 pPressed = p + slope * 0.036;
 
-    // Low-frequency wave height field
-    float phase = u_time * 0.45 + u_tilt.x * 1.4 - u_tilt.y * 0.9;
-    float w1 = sin(p.x * u_waveFreq * 2.1 + p.y * 1.7 + phase);
-    float w2 = sin(p.x * u_waveFreq * 1.2 - p.y * u_waveFreq * 2.6 - phase * 0.75 + w1 * 0.85);
-    float ridge = abs(w1 * 0.55 + w2 * 0.45);
+    // 1. Silky low-frequency liquid color field (peach -> violet -> cyan -> mint -> gold)
+    float phase = u_time * 0.28 + u_tilt.x * 1.1 - u_tilt.y * 0.7;
+    float w1 = sin(pPressed.x * u_waveFreq * 1.35 + pPressed.y * 1.15 + phase);
+    float w2 = cos(pPressed.x * u_waveFreq * 0.9 - pPressed.y * u_waveFreq * 1.4 - phase * 0.65 + w1 * 0.55);
 
-    // Thin-film interference spectrum
-    float spectrumPhase = (p.x * 0.52 - p.y * 0.34) + (w1 + w2) * 0.28 + u_tilt.x * 0.55;
-    vec3 rainbow = 0.54 + 0.46 * cos(6.2831853 * (spectrumPhase + vec3(0.06, 0.36, 0.69)));
-    rainbow = mix(rainbow, vec3(1.0), 0.16);
+    // Opposite dimple slopes shift interference angle in opposite directions (true thin-film physics)
+    float spectrumPhase = (pPressed.x * 0.42 - pPressed.y * 0.28) + (w1 * 0.16 + w2 * 0.12) + u_tilt.x * 0.35 + slopeLight * 0.42;
+    vec3 rainbow = 0.56 + 0.44 * cos(6.2831853 * (spectrumPhase + vec3(0.05, 0.33, 0.65)));
+    rainbow = mix(rainbow, vec3(1.0), 0.34);
 
-    // Top vertical fade to base color
-    float verticalMask = smoothstep(0.0, max(0.05, u_fadeTop), 1.0 - uv.y);
+    // 2. Wavy 45-deg guilloche micro-lines + subtle pearlescent micro-dot lattice
+    float d1 = pPressed.x - pPressed.y;
+    float d2 = pPressed.x + pPressed.y;
+    float ripple = sin(d2 * u_stripeDensity * 0.68) * 0.28 + slopeLight * 0.36;
+    float lineWave = 0.5 + 0.5 * sin((d1 * u_stripeDensity + ripple) * 6.2831853);
+    float lineHighlight = smoothstep(0.56, 0.96, lineWave);
 
-    // Light mode: Pearl Security Foil
+    float crossWave = 0.5 + 0.5 * sin(d2 * u_stripeDensity * 0.34 * 6.2831853);
+    float microDot = pow(lineWave, 4.0) * pow(crossWave, 6.0);
+
+    // 3. Generous pure top zone, rising gently across the lower half
+    float topCutoff = clamp(1.0 - u_fadeTop * 0.82, 0.12, 0.55);
+    float verticalMask = smoothstep(topCutoff, 1.0, 1.0 - uv.y);
+    float easedMask = pow(verticalMask, 1.85);
     float strength = clamp(u_strength, 0.0, 1.5);
-    float mask = verticalMask * (0.35 + 0.65 * smoothstep(0.05, 0.95, ridge)) * rib * strength;
-    vec3 lightColor = mix(vec3(1.0), rainbow, clamp(mask * 0.72, 0.0, 0.88));
-    float sheen = pow(max(0.0, 1.0 - ridge), 4.0) * verticalMask * gratingWave * 0.19;
-    lightColor = min(vec3(1.0), lightColor + vec3(sheen));
 
-    // Dark mode: Obsidian AR Coating (#0C0D10 base, narrow cool iridescence on ridges)
+    // Concave directional shading: crisp crescent shadow on near slope, luminous specular on far slope
+    float dimpleShade = clamp(-slopeLight, 0.0, 1.0);
+    float dimpleSpec = pow(clamp(slopeLight, 0.0, 1.0), 1.25);
+
+    // 4. Light mode: Luminous Pearl Security Foil
+    vec3 lightBase = mix(vec3(1.0), rainbow, clamp(easedMask * strength * 0.72, 0.0, 0.78));
+    vec3 lightColor = mix(lightBase, vec3(1.0), (lineHighlight * 0.44 + microDot * 0.5) * easedMask);
+    lightColor *= 1.0 - dimpleShade * 0.09 * easedMask;
+    lightColor = mix(lightColor, vec3(1.0), clamp(dimpleSpec * (0.08 + lineHighlight * 0.34) * easedMask, 0.0, 0.45));
+
+    // 5. Dark mode: Obsidian Guilloche Foil
     vec3 darkBase = vec3(0.047, 0.051, 0.063);
-    float darkRidge = pow(max(0.0, 1.0 - ridge), 2.5);
-    vec3 darkIridescence = rainbow * vec3(0.70, 0.86, 1.0);
-    vec3 darkColor = darkBase + darkIridescence * verticalMask * rib * darkRidge * strength * 0.42;
-    darkColor += vec3(sheen * 0.35);
+    vec3 darkIridescence = rainbow * vec3(0.76, 0.88, 1.0);
+    float darkPattern = 0.06 + lineHighlight * 0.20 + microDot * 0.30;
+    vec3 darkColor = darkBase + darkIridescence * easedMask * darkPattern * strength;
+    darkColor *= 1.0 - dimpleShade * 0.28 * easedMask;
+    darkColor += darkIridescence * dimpleSpec * (0.18 + lineHighlight * 0.30) * easedMask;
 
     vec3 color = mix(lightColor, darkColor, u_dark);
     gl_FragColor = vec4(color, 1.0);
@@ -112,6 +137,8 @@ interface UniformLocations {
   waveFreq: WebGLUniformLocation | null;
   strength: WebGLUniformLocation | null;
   fadeTop: WebGLUniformLocation | null;
+  pressOrigin: WebGLUniformLocation | null;
+  press: WebGLUniformLocation | null;
 }
 
 interface GlResources {
@@ -210,6 +237,8 @@ const initGlResources = (canvas: HTMLCanvasElement): GlResources | null => {
       waveFreq: gl.getUniformLocation(program, "u_waveFreq"),
       strength: gl.getUniformLocation(program, "u_strength"),
       fadeTop: gl.getUniformLocation(program, "u_fadeTop"),
+      pressOrigin: gl.getUniformLocation(program, "u_pressOrigin"),
+      press: gl.getUniformLocation(program, "u_press"),
     },
   };
 };
@@ -255,6 +284,10 @@ export const createFoilEngine = (options: FoilEngineOptions): FoilEngineHandle =
   const pointerTilt = { x: 0, y: 0 };
   const currentTilt = { x: 0, y: 0 };
   let tiltImpulse = 0;
+  const pressOrigin = { x: 0.5, y: 0.5 };
+  const currentPressOrigin = { x: 0.5, y: 0.5 };
+  let targetPress = 0;
+  let currentPress = 0;
 
   const setFallback = (next: boolean): void => {
     isFallback = next;
@@ -306,6 +339,13 @@ export const createFoilEngine = (options: FoilEngineOptions): FoilEngineHandle =
       if (Math.abs(targetDark - currentDark) < 0.002) {
         currentDark = targetDark;
       }
+      const pressLerp = targetPress > currentPress ? 0.18 : 0.09;
+      currentPress += (targetPress - currentPress) * pressLerp;
+      if (Math.abs(targetPress - currentPress) < 0.002) {
+        currentPress = targetPress;
+      }
+      currentPressOrigin.x += (pressOrigin.x - currentPressOrigin.x) * 0.24;
+      currentPressOrigin.y += (pressOrigin.y - currentPressOrigin.y) * 0.24;
     }
 
     gl.useProgram(program);
@@ -317,6 +357,8 @@ export const createFoilEngine = (options: FoilEngineOptions): FoilEngineHandle =
     gl.uniform1f(uniforms.waveFreq, config.waveFrequency);
     gl.uniform1f(uniforms.strength, config.iridescenceStrength);
     gl.uniform1f(uniforms.fadeTop, config.fadeTop);
+    gl.uniform2f(uniforms.pressOrigin, currentPressOrigin.x, currentPressOrigin.y);
+    gl.uniform1f(uniforms.press, reduced ? 0 : currentPress);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   };
@@ -377,6 +419,11 @@ export const createFoilEngine = (options: FoilEngineOptions): FoilEngineHandle =
     setFallback(true);
   };
 
+  const updatePressPosition = (event: PointerEvent, rect: DOMRect): void => {
+    pressOrigin.x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    pressOrigin.y = Math.max(0, Math.min(1, 1 - (event.clientY - rect.top) / rect.height));
+  };
+
   const handlePointerMove = (event: PointerEvent): void => {
     if (!config.interactive || isFallback || !isVisible) return;
     const rect = container.getBoundingClientRect();
@@ -385,6 +432,34 @@ export const createFoilEngine = (options: FoilEngineOptions): FoilEngineHandle =
     const cy = rect.top + rect.height * 0.5;
     pointerTilt.x = clampUnit((event.clientX - cx) / Math.max(rect.width * 0.5, 1));
     pointerTilt.y = clampUnit((event.clientY - cy) / Math.max(rect.height * 0.5, 1));
+    if (targetPress > 0) {
+      updatePressPosition(event, rect);
+    }
+  };
+
+  const handlePointerDown = (event: PointerEvent): void => {
+    if (!config.interactive || isFallback || !isVisible || reducedMotionMedia.matches) return;
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    ) {
+      return;
+    }
+    updatePressPosition(event, rect);
+    if (currentPress < 0.02) {
+      currentPressOrigin.x = pressOrigin.x;
+      currentPressOrigin.y = pressOrigin.y;
+    }
+    targetPress = 1;
+    scheduleRender();
+  };
+
+  const handlePointerUp = (): void => {
+    targetPress = 0;
   };
 
   const handleDarkMediaChange = (): void => {
@@ -447,6 +522,10 @@ export const createFoilEngine = (options: FoilEngineOptions): FoilEngineHandle =
 
   canvas.addEventListener("webglcontextlost", handleContextLost);
   window.addEventListener("pointermove", handlePointerMove, { passive: true });
+  window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+  window.addEventListener("pointerup", handlePointerUp, { passive: true });
+  window.addEventListener("pointercancel", handlePointerUp, { passive: true });
+  window.addEventListener("blur", handlePointerUp);
   window.addEventListener("spectrum:theme-snap", handleThemeSnap);
   window.addEventListener("spectrum:theme-done", handleThemeDone);
   darkMedia.addEventListener("change", handleDarkMediaChange);
@@ -478,6 +557,10 @@ export const createFoilEngine = (options: FoilEngineOptions): FoilEngineHandle =
       mutationObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", handleContextLost);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+      window.removeEventListener("blur", handlePointerUp);
       window.removeEventListener("spectrum:theme-snap", handleThemeSnap);
       window.removeEventListener("spectrum:theme-done", handleThemeDone);
       darkMedia.removeEventListener("change", handleDarkMediaChange);

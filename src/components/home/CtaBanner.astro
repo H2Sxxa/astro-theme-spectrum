@@ -34,11 +34,11 @@ const hasCustomAction = Astro.slots.has("default");
   ]}
 >
   <HolographicFoilBackground
-    renderMode={foil?.renderMode ?? "css"}
-    stripeDensity={foil?.stripeDensity ?? 150}
+    renderMode={foil?.renderMode ?? "webgl"}
+    stripeDensity={foil?.stripeDensity ?? 125}
     waveFrequency={foil?.waveFrequency ?? 1.7}
-    iridescenceStrength={foil?.iridescenceStrength ?? 0.68}
-    fadeTop={foil?.fadeTop ?? 0.78}
+    iridescenceStrength={foil?.iridescenceStrength ?? 0.78}
+    fadeTop={foil?.fadeTop ?? 0.82}
     mode={foil?.mode}
     autoSway={foil?.autoSway}
     interactive={foil?.interactive}
